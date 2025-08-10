@@ -1,0 +1,32 @@
+{
+  debug
+	servers :33080 {
+    protocols h1 h2 h3
+  }
+}
+
+(security_headers) {
+    header * {
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "SAMEORIGIN"
+        X-XSS-Protection "1; mode=block"
+        -Server
+        Referrer-Policy strict-origin-when-cross-origin
+    }
+}
+
+{$EXPOSED_SUBNAME}.{$EXPOSED_DOMAIN}:{$EXPOSED_PORT} {
+    import security_headers
+
+    tls {
+      dns desec {
+        token {$DESEC_TOKEN}
+      }
+      propagation_timeout 10m
+      propagation_delay 2m
+      resolvers ns1.desec.io ns2.desec.org
+    }
+
+    reverse_proxy relay:33080
+}

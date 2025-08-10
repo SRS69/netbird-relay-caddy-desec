@@ -1,0 +1,42 @@
+services:
+  caddy:
+    build: .
+    restart: unless-stopped
+    networks: [ netbird ]
+    ports:
+      - '${EXPOSED_CADDY_PORT}:33080/tcp'
+      - '${EXPOSED_CADDY_PORT}:33080/udp'
+    env_file:
+      - ./caddy.env
+    environment:
+      - EXPOSED_SUBNAME=${EXPOSED_SUBNAME}
+      - EXPOSED_DOMAIN=${EXPOSED_DOMAIN}
+      - EXPOSED_PORT=${EXPOSED_PORT}
+    volumes:
+      - netbird_caddy_data:/data
+      - ./Caddyfile:/etc/caddy/Caddyfile
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500m"
+        max-file: "2"
+  relay:
+    image: netbirdio/relay:latest
+    restart: unless-stopped
+    networks: [ netbird ]
+    env_file:
+      - ./relay.env
+    environment:
+      - NB_EXPOSED_ADDRESS=rels://${EXPOSED_SUBNAME}.${EXPOSED_DOMAIN}:${EXPOSED_PORT}
+      - NB_LISTEN_ADDRESS=:33080
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "500m"
+        max-file: "2"
+
+volumes:
+  netbird_caddy_data:
+  
+networks:
+  netbird:
